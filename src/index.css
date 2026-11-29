@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-obsidian: #060608;
+  --color-charcoal: #0e0e12;
+  --color-graphite: #16161c;
+  --color-ivory: #f7f5f0;
+  --color-ash: #a09c94;
+  --color-gold: #d4af37;
+  --color-gold-bright: #e6c65a;
+}
+
+@layer base {
+  html {
+    background-color: #060608;
+    color: #f7f5f0;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: #060608;
+    color: #f7f5f0;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid #d4af37;
+    outline-offset: 3px;
+  }
+}
+
+/* Compositor-only visualizer bar animation (transform only) */
+@keyframes eqPulse {
+  0%,
+  100% {
+    transform: scaleY(0.24);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar {
+  transform-origin: bottom center;
+  animation: eqPulse var(--eq-duration, 1.4s) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: var(--eq-delay, 0s);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .eq-bar {
+    animation: none;
+    transform: scaleY(0.55);
+  }
+}

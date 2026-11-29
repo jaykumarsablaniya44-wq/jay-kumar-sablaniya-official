@@ -1,0 +1,6 @@
+{
+  "name": "Jay Kumar Sablaniya — Official Artist Website",
+  "description": "Official music artist website for Indian independent singer, songwriter, and creator Jay Kumar Sablaniya.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
