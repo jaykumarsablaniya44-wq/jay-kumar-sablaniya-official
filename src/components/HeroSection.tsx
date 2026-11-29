@@ -1,5 +1,5 @@
 import { ArrowRight, Headphones, Play, Radio } from 'lucide-react';
-import { artistConfig, type SongRecord } from '../data/artistConfig';
+import { artistConfig, getPublishedSongs, type SongRecord } from '../data/artistConfig';
 import { isValidConfiguredUrl } from '../utils/linkValidation';
 import { ArtworkImage } from './ArtworkImage';
 
@@ -24,9 +24,9 @@ export function HeroSection({ onOpenSongDetail }: HeroSectionProps) {
     'youtube',
     'profile'
   );
+  const published = getPublishedSongs(artistConfig.songs);
   const latestRelease =
-    artistConfig.songs.find((s) => s.id === artistConfig.latestReleaseId) ??
-    artistConfig.songs[0];
+    published.find((s) => s.id === artistConfig.latestReleaseId) ?? published[0];
 
   return (
     <section
@@ -165,6 +165,7 @@ export function HeroSection({ onOpenSongDetail }: HeroSectionProps) {
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-white/10 shrink-0 bg-[#16161C]">
                 <ArtworkImage
                   src={latestRelease.artwork}
+                  fallbackSrc={latestRelease.fallbackArtwork}
                   alt={`${latestRelease.title} cover artwork`}
                   title={latestRelease.title}
                   variant={latestRelease.artworkVariant ?? 'horizon'}
@@ -194,7 +195,7 @@ export function HeroSection({ onOpenSongDetail }: HeroSectionProps) {
                 onClick={() => onOpenSongDetail(latestRelease)}
                 className="w-full md:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold tracking-[0.14em] uppercase bg-white/8 hover:bg-[#D4AF37] text-[#F7F5F0] hover:text-[#060608] border border-white/15 hover:border-[#D4AF37] rounded-md transition-colors whitespace-nowrap"
               >
-                <span>View Release</span>
+                <span>View Song Page</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

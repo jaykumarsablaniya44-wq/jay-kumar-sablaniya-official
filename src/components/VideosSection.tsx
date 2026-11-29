@@ -21,7 +21,14 @@ export function VideosSection() {
     'profile'
   );
 
-  if (artistConfig.musicVideos.length === 0) {
+  const verifiedVideos = artistConfig.musicVideos.filter(
+    (v) =>
+      v.verificationStatus === 'verified' &&
+      (isValidConfiguredUrl(v.youtubeUrl, 'youtube', 'video') ||
+        isValidYoutubeEmbedId(v.youtubeEmbedId))
+  );
+
+  if (verifiedVideos.length === 0) {
     return null;
   }
 
@@ -34,7 +41,7 @@ export function VideosSection() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-12">
           <div>
             <p className="text-xs font-medium tracking-[0.2em] uppercase text-[#D4AF37]">
-              Visuals &amp; Live Sessions
+              Official Visuals
             </p>
             <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold tracking-tight text-[#F7F5F0]">
               Music Videos
@@ -55,7 +62,7 @@ export function VideosSection() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-          {artistConfig.musicVideos.map((video) => {
+          {verifiedVideos.map((video) => {
             const hasEmbed = isValidYoutubeEmbedId(video.youtubeEmbedId);
             const hasVideoUrl = isValidConfiguredUrl(video.youtubeUrl, 'youtube', 'video');
 
@@ -67,6 +74,7 @@ export function VideosSection() {
                 <div className="relative aspect-video w-full overflow-hidden bg-[#14141A]">
                   <ArtworkImage
                     src={video.thumbnail}
+                    fallbackSrc={video.fallbackThumbnail}
                     alt={`${video.title} video thumbnail`}
                     title={video.title}
                     subtitle={video.releaseDate}
@@ -106,7 +114,7 @@ export function VideosSection() {
                 <div className="p-5 sm:p-6 flex flex-col flex-1">
                   <div className="flex items-center gap-2 text-xs text-[#A09C94]">
                     <span className="text-[#D4AF37] font-medium uppercase tracking-[0.12em]">
-                      Music Video
+                      Official Video
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono tabular-nums">{video.releaseDate}</span>
@@ -127,7 +135,7 @@ export function VideosSection() {
                   </p>
 
                   <div className="mt-6 pt-4 border-t border-white/8 flex flex-wrap items-center justify-between gap-3">
-                    {hasEmbed ? (
+                    {hasEmbed && (
                       <button
                         type="button"
                         onClick={() => setActiveEmbedVideo(video)}
@@ -136,21 +144,18 @@ export function VideosSection() {
                         <Play className="w-3.5 h-3.5 fill-current" />
                         <span>Watch Video</span>
                       </button>
-                    ) : hasVideoUrl ? (
+                    )}
+
+                    {hasVideoUrl && (
                       <a
                         href={video.youtubeUrl.trim()}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold tracking-[0.12em] uppercase bg-[#16161C] hover:bg-[#D4AF37] text-[#F7F5F0] hover:text-[#060608] border border-white/15 hover:border-[#D4AF37] rounded-md transition-colors"
                       >
-                        <Play className="w-3.5 h-3.5" />
-                        <span>Watch Video</span>
+                        <span>Open On YouTube</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </a>
-                    ) : (
-                      <p className="text-xs font-mono tracking-[0.1em] uppercase text-[#A09C94]">
-                        YouTube video link pending configuration
-                      </p>
                     )}
                   </div>
                 </div>
@@ -160,7 +165,7 @@ export function VideosSection() {
         </div>
       </div>
 
-      {/* Privacy-Enhanced YouTube Modal (Only used when a valid 11-char youtubeEmbedId is configured) */}
+      {/* Privacy-Enhanced YouTube Modal */}
       {activeEmbedVideo && isValidYoutubeEmbedId(activeEmbedVideo.youtubeEmbedId) && (
         <div
           role="dialog"

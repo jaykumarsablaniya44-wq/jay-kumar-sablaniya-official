@@ -10,13 +10,14 @@ Built with **React**, **TypeScript**, **Vite**, and **Tailwind CSS**—with zero
 - **100% Public Access:** No login, signup, database, or API keys required.
 - **Separate Artist Profile & Song Routing:**
   - `artistProfiles` powers the **Listen Everywhere** official profile cards.
-  - `songs` powers **All My Released Songs**, the **Song Detail Modal**, and the **"WHERE WOULD YOU LIKE TO LISTEN?"** selector with individual track URLs.
+  - `src/data/catalogData.ts` (re-exported via `src/data/artistConfig.ts`) holds all releases with `verificationStatus` (`'verified' | 'unverified'`) and `sourceUrls`. Only `'verified'` releases publish publicly.
+  - Clicking a song opens **"LISTEN ON YOUR FAVORITE PLATFORM"** (`PlatformSelectorModal`) or the SEO-friendly song page (`/music/<slug>`, e.g. `/music/light-up-the-sky`).
 - **Built-In Link Validation (`src/utils/linkValidation.ts`):**
   - Empty URLs (`""`) are automatically hidden.
   - Generic platform homepages (e.g. `spotify.com`, `youtube.com`, `music.apple.com`), search URLs, placeholders, and wrong-domain links are rejected so visitors never hit broken or misrouted links.
   - Duplicate URLs reused across different songs are flagged for correction.
-- **Search, Filter & Newest-First Library:** Filter by `All Songs`, `Singles`, `Albums`, and `Music Videos`, search by title or genre, and open full song detail modals (`#song=<id>`).
-- **SEO & GitHub Pages Ready:** Open Graph, Twitter Cards, Schema.org JSON-LD, `robots.txt`, `sitemap.xml`, and `.github/workflows/deploy.yml`.
+- **Search, Filter & Newest-First Library:** Filter by `All Songs`, `Singles`, `Albums`, and `Music Videos`, search by title or genre, and open full song detail views (`/music/<slug>` or `#song=<slug>`).
+- **SEO & GitHub Pages Ready:** Dynamic + build-time pre-rendered `/music/<slug>` HTML pages (`vite.config.ts`, `src/utils/seo.ts`), Open Graph, Twitter Cards, Schema.org `MusicGroup`/`MusicRecording` JSON-LD, `robots.txt`, `sitemap.xml`, and `.github/workflows/deploy.yml`.
 
 ---
 
@@ -27,7 +28,7 @@ npm install
 npm run dev
 ```
 
-To create a production build locally:
+To create a production build locally (including static `/dist/music/<slug>` SEO pages):
 
 ```bash
 npm run build
@@ -35,9 +36,9 @@ npm run build
 
 ---
 
-## How to Update Your Links (`src/data/artistConfig.ts`)
+## How to Update Your Links (`src/data/artistConfig.ts` & `src/data/catalogData.ts`)
 
-All artist profiles, songs, videos, social links, and contact details live in **`src/data/artistConfig.ts`**.
+Artist profile links, social links, biography, and contact details live in **`src/data/artistConfig.ts`**, while the song catalog lives in **`src/data/catalogData.ts`**.
 
 ### 1. Add Verified Official Artist Profile Links (`artistProfiles`)
 Replace `""` with your exact official artist profile URL (never a bare platform homepage):
@@ -46,38 +47,41 @@ Replace `""` with your exact official artist profile URL (never a bare platform 
   id: 'spotify',
   name: 'Spotify',
   url: 'https://open.spotify.com/artist/YOUR_OFFICIAL_ARTIST_ID',
+  verificationStatus: 'verified',
   expectedFormatHint: 'https://open.spotify.com/artist/<ARTIST_ID>',
 }
 ```
-Leave any unavailable platform as `""` to keep it hidden automatically.
+Leave any unavailable platform as `""` and `'unverified'` to keep it hidden automatically.
 
-### 2. Add Individual Song Streaming URLs (`songs`)
-Each song inside `releasedSongs` has its own `platforms` map:
+### 2. Add Individual Song Streaming URLs (`src/data/catalogData.ts`)
+Each song inside `rawCatalogSongs` has its own `platforms` map, `slug`, `verificationStatus`, and `sourceUrls`:
 ```ts
 {
   id: 'light-up-the-sky',
+  slug: 'light-up-the-sky',
   title: 'Light Up The Sky',
   artist: 'Jay Kumar Sablaniya',
   releaseDate: '2026-08-18',
   displayReleaseDate: '18 August 2026',
-  genre: 'Indian Independent / Pop',
+  genre: 'Pop / Indian Independent',
   releaseType: 'Single',
-  duration: '3:44',
-  artwork: coverLightUpSkyImg,
+  artwork: 'https://...',
+  fallbackArtworkKey: 'lightUpSky',
   description: '...',
-  youtubeEmbedId: '', // Optional 11-char YouTube Video ID
   platforms: {
     spotify: 'https://open.spotify.com/track/EXACT_TRACK_ID',
     youtube: 'https://www.youtube.com/watch?v=EXACT_VIDEO_ID',
     youtubeMusic: 'https://music.youtube.com/watch?v=EXACT_VIDEO_ID',
     appleMusic: 'https://music.apple.com/album/EXACT_ALBUM_ID?i=EXACT_TRACK_ID',
-    jiosaavn: 'https://www.jiosaavn.com/song/EXACT_SONG_SLUG/EXACT_ID',
+    jiosaavn: 'https://www.jiosaavn.com/album/EXACT_ALBUM_SLUG/EXACT_ID',
     amazonMusic: 'https://music.amazon.com/albums/EXACT_ALBUM_ID?trackAsin=EXACT_ASIN',
-    soundcloud: 'https://soundcloud.com/YOUR_HANDLE/EXACT_TRACK',
+    audiomack: 'https://audiomack.com/YOUR_HANDLE/song/EXACT_SONG',
   },
+  verificationStatus: 'verified',
+  sourceUrls: ['https://open.spotify.com/track/EXACT_TRACK_ID'],
 }
 ```
-Only platforms with a valid, song-specific URL appear in the song card, **Song Detail Modal**, and **"WHERE WOULD YOU LIKE TO LISTEN?"** popup.
+Only `'verified'` songs and valid, song-specific URLs appear in **All My Released Songs**, the **Song Page**, and **"LISTEN ON YOUR FAVORITE PLATFORM"**.
 
 ### 3. Update Artist Biography, Portrait, Videos, Socials & Emails
 - **Biography:** Edit `artistConfig.artistBio` in `src/data/artistConfig.ts`.

@@ -1,5 +1,14 @@
-import { useEffect } from 'react';
-import { ArrowUpRight, Calendar, Disc3, Headphones, Play, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  ArrowUpRight,
+  Calendar,
+  Check,
+  Disc3,
+  Headphones,
+  Play,
+  Share2,
+  X,
+} from 'lucide-react';
 import { getValidatedSongPlatforms, type SongRecord } from '../data/artistConfig';
 import { isValidConfiguredUrl, isValidYoutubeEmbedId } from '../utils/linkValidation';
 import { ArtworkImage } from './ArtworkImage';
@@ -16,7 +25,10 @@ export function SongDetailModal({
   onClose,
   onOpenPlatformSelector,
 }: SongDetailModalProps) {
+  const [copied, setCopied] = useState(false);
+
   useEffect(() => {
+    setCopied(false);
     if (!song) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -42,6 +54,30 @@ export function SongDetailModal({
   const primaryAudioPlatform =
     validPlatforms.find((p) => p.key !== 'youtube') ?? validPlatforms[0] ?? null;
 
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    const shareTitle = `${song.title} — ${song.artist}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: shareTitle,
+          text: `Listen to "${song.title}" by ${song.artist}`,
+          url: shareUrl,
+        });
+        return;
+      }
+    } catch {
+      // User dismissed share sheet; fall through to clipboard copy if needed
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2400);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
   return (
     <div
       role="dialog"
@@ -56,22 +92,42 @@ export function SongDetailModal({
       >
         {/* Top Bar */}
         <div className="px-5 sm:px-7 py-4 border-b border-white/10 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs text-[#A09C94]">
-            <span className="text-[#D4AF37] font-medium uppercase tracking-[0.14em]">
+          <div className="flex items-center gap-2 text-xs text-[#A09C94] min-w-0">
+            <span className="text-[#D4AF37] font-medium uppercase tracking-[0.14em] shrink-0">
               {song.releaseType}
             </span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{song.displayReleaseDate}</span>
+            <span className="font-mono truncate">/music/{song.slug}</span>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close song details"
-            className="w-10 h-10 rounded-md border border-white/15 flex items-center justify-center text-[#A09C94] hover:text-[#F7F5F0] hover:border-white/30 transition-colors shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleShare}
+              className="min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md border border-white/15 bg-[#16161C] hover:border-[#D4AF37]/60 text-xs font-medium text-[#F7F5F0] transition-colors"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <span>Link Copied</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <span>Share</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close song details"
+              className="w-10 h-10 rounded-md border border-white/15 flex items-center justify-center text-[#A09C94] hover:text-[#F7F5F0] hover:border-white/30 transition-colors shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="p-5 sm:p-8">
@@ -81,6 +137,7 @@ export function SongDetailModal({
               <div className="aspect-square w-full max-w-xs mx-auto rounded-xl overflow-hidden border border-[#D4AF37]/25 bg-[#060608]">
                 <ArtworkImage
                   src={song.artwork}
+                  fallbackSrc={song.fallbackArtwork}
                   alt={`${song.title} official artwork by ${song.artist}`}
                   title={song.title}
                   subtitle={song.artist}
@@ -117,7 +174,10 @@ export function SongDetailModal({
                 {song.title}
               </h3>
 
-              <p className="mt-1.5 text-base font-medium text-[#D4AF37]">{song.artist}</p>
+              <p className="mt-1.5 text-base font-medium text-[#D4AF37]">
+                {song.artist}
+                {song.collaboratingArtists ? ` · ft. ${song.collaboratingArtists}` : ''}
+              </p>
 
               <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-mono text-[#A09C94] tabular-nums">
                 <Calendar className="w-3.5 h-3.5" />
@@ -128,7 +188,7 @@ export function SongDetailModal({
                 {song.description}
               </p>
 
-              {/* Dedicated Song Action Buttons (rendered ONLY when valid links exist) */}
+              {/* Dedicated Song Action Buttons (rendered ONLY when verified links exist) */}
               {(primaryAudioPlatform || youtubeUrl || spotifyUrl || appleMusicUrl) && (
                 <div className="mt-6 flex flex-wrap gap-3">
                   {primaryAudioPlatform && (
@@ -212,10 +272,10 @@ export function SongDetailModal({
             </div>
           )}
 
-          {/* All Available Streaming Platforms for This Song */}
+          {/* All Verified Streaming Platforms for This Song */}
           <div className="mt-8 pt-6 border-t border-white/10">
             <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#A09C94] mb-4">
-              Available Streaming Platforms
+              Verified Streaming Links
             </p>
 
             {validPlatforms.length > 0 ? (
@@ -242,11 +302,7 @@ export function SongDetailModal({
               </div>
             ) : (
               <div className="rounded-xl bg-[#14141A] border border-white/10 p-4 text-sm text-[#A09C94]">
-                Streaming URLs for <span className="text-[#F7F5F0] font-medium">{song.title}</span>{' '}
-                are currently <span className="font-mono text-[#D4AF37]">NOT CONFIGURED</span>. Add
-                exact song-specific URLs in{' '}
-                <code className="font-mono text-xs text-[#F7F5F0]">src/data/artistConfig.ts</code>{' '}
-                to activate platform buttons.
+                No verified streaming links are configured yet for {song.title}.
               </div>
             )}
           </div>

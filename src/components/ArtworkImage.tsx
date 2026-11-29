@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Disc3 } from 'lucide-react';
 
 interface ArtworkImageProps {
   src?: string;
+  fallbackSrc?: string;
   alt: string;
   title: string;
   subtitle?: string;
@@ -13,6 +14,7 @@ interface ArtworkImageProps {
 
 export function ArtworkImage({
   src,
+  fallbackSrc,
   alt,
   title,
   subtitle,
@@ -20,9 +22,23 @@ export function ArtworkImage({
   priority = false,
   variant = 'vinyl',
 }: ArtworkImageProps) {
+  const [activeSrc, setActiveSrc] = useState<string | undefined>(src || fallbackSrc);
   const [hasError, setHasError] = useState(false);
 
-  if (!src || hasError) {
+  useEffect(() => {
+    setActiveSrc(src || fallbackSrc);
+    setHasError(false);
+  }, [src, fallbackSrc]);
+
+  const handleImageError = () => {
+    if (activeSrc && fallbackSrc && activeSrc !== fallbackSrc) {
+      setActiveSrc(fallbackSrc);
+    } else {
+      setHasError(true);
+    }
+  };
+
+  if (!activeSrc || hasError) {
     return (
       <div
         role="img"
@@ -57,12 +73,12 @@ export function ArtworkImage({
 
   return (
     <img
-      src={src}
+      src={activeSrc}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
       decoding={priority ? 'sync' : 'async'}
       referrerPolicy="no-referrer"
-      onError={() => setHasError(true)}
+      onError={handleImageError}
       className={className}
     />
   );

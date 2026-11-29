@@ -1,26 +1,22 @@
 /**
  * ============================================================================
- * CENTRALIZED MUSIC & ARTIST CONFIGURATION — JAY KUMAR SABLANIYA
+ * CENTRALIZED VERIFIED ARTIST & DISCOGRAPHY DATABASE — JAY KUMAR SABLANIYA
  * ============================================================================
  *
- * HOW TO UPDATE THIS WEBSITE:
+ * Every release and official profile in this file is tracked with:
+ * - `verificationStatus`: 'verified' | 'unverified'
+ *   Only 'verified' releases are published automatically on the public website.
+ * - `sourceUrls`: Direct official source URLs used to verify artist identity,
+ *   credits (℗ Jay Kumar Sablaniya), release dates, and track URLs.
+ * - `slug`: Used for SEO-friendly individual song URLs (/music/<slug>).
+ *
+ * HOW TO UPDATE OR ADD LINKS:
  * 1. Official Artist Profiles (`artistProfiles`):
- *    Paste your exact artist profile URLs (never bare platform homepages).
- *    Example: "https://open.spotify.com/artist/YOUR_ARTIST_ID"
- *    Leaving any value as "" marks it NOT CONFIGURED and hides the button.
- *
- * 2. Individual Released Songs (`songs`):
- *    Each song has its own `platforms` object containing song-specific URLs.
- *    Never reuse the same track URL across different songs unless verified.
- *    Any platform set to "" is hidden automatically in both the song card
- *    and the "WHERE WOULD YOU LIKE TO LISTEN?" selector.
- *
- * 3. Validation Rules (enforced automatically by src/utils/linkValidation.ts):
- *    - Empty URL ("")           -> Hidden automatically
- *    - Generic homepage         -> Rejected (never navigates)
- *    - Placeholder text         -> Rejected (never navigates)
- *    - Search URL               -> Rejected (never navigates)
- *    - Wrong platform domain    -> Flagged & disabled
+ *    Add or update exact artist profile URLs (never bare platform homepages).
+ * 2. Songs (`songs`):
+ *    Add exact song-specific URLs in `platforms` and set
+ *    `verificationStatus: 'verified'` once confirmed.
+ * 3. Empty strings ("") are automatically hidden by src/utils/linkValidation.ts.
  * ============================================================================
  */
 
@@ -62,66 +58,41 @@ export type SocialPlatformId =
   | 'website'
   | 'email';
 
-export type ReleaseType =
-  | 'Single'
-  | 'Album'
-  | 'EP'
-  | 'Music Video'
-  | 'DJ Mix'
-  | 'Featured Song';
+import {
+  rawCatalogSongs,
+  type FallbackArtworkKey,
+  type RawSongRecord,
+  type ReleaseType,
+  type SongPlatforms,
+  type VerificationStatus,
+} from './catalogData';
+
+export type { ReleaseType, SongPlatforms, VerificationStatus };
 
 export interface PlatformProfileLink {
   id: PlatformId;
   name: string;
   /** Exact official artist profile URL on this platform, or "" when NOT CONFIGURED */
   url: string;
+  verificationStatus: VerificationStatus;
   expectedFormatHint: string;
 }
 
-export interface SongPlatforms {
-  spotify?: string;
-  youtube?: string;
-  youtubeMusic?: string;
-  appleMusic?: string;
-  jiosaavn?: string;
-  amazonMusic?: string;
-  soundcloud?: string;
-  deezer?: string;
-  audiomack?: string;
-  tidal?: string;
-}
-
-export interface SongRecord {
-  id: string;
-  title: string;
-  artist: string;
-  /** ISO release date (YYYY-MM-DD) used for accurate newest-first sorting */
-  releaseDate: string;
-  /** Human-readable release date displayed in the UI */
-  displayReleaseDate: string;
-  genre?: string;
-  releaseType: ReleaseType;
-  duration?: string;
-  artwork?: string;
-  artworkVariant?: 'horizon' | 'vinyl' | 'acoustic';
-  description: string;
-  /** Optional 11-character YouTube Video ID for privacy-enhanced embedded playback */
-  youtubeEmbedId?: string;
-  /** Song-specific streaming URLs (leave "" when not yet configured) */
-  platforms: SongPlatforms;
+export interface SongRecord extends Omit<RawSongRecord, 'fallbackArtworkKey'> {
+  fallbackArtwork?: string;
 }
 
 export interface MusicVideoItem {
   id: string;
   title: string;
   releaseDate: string;
-  duration: string;
+  duration?: string;
   description: string;
   thumbnail: string;
-  /** Exact official YouTube video URL (e.g. https://www.youtube.com/watch?v=...) or "" */
+  fallbackThumbnail?: string;
   youtubeUrl: string;
-  /** Optional 11-character YouTube Video ID for embedded playback */
   youtubeEmbedId?: string;
+  verificationStatus: VerificationStatus;
 }
 
 export interface SocialLinkItem {
@@ -140,13 +111,13 @@ export interface ArtistConfig {
   artistBio: string[];
   profileImage: string;
   profileImageAlt: string;
-  /** Official YouTube channel URL (e.g. https://www.youtube.com/@handle) or "" when NOT CONFIGURED */
+  /** Verified Official YouTube Channel URL */
   heroYoutubeWatchUrl: string;
-  /** Official artist profiles — independent from individual song links */
+  /** Official verified artist profiles — independent from individual song links */
   artistProfiles: PlatformProfileLink[];
-  /** Complete catalog of released songs, sorted newest-first in the UI */
+  /** Complete catalog of discovered & existing songs (filtered by verificationStatus in UI) */
   songs: SongRecord[];
-  /** Featured latest release ID (references Light Up The Sky) */
+  /** Featured latest verified release ID */
   latestReleaseId: string;
   musicVideos: MusicVideoItem[];
   socialLinks: SocialLinkItem[];
@@ -171,15 +142,12 @@ export const SONG_PLATFORM_META: Array<{
   { key: 'appleMusic', platformId: 'appleMusic', name: 'Apple Music' },
   { key: 'jiosaavn', platformId: 'jioSaavn', name: 'JioSaavn' },
   { key: 'amazonMusic', platformId: 'amazonMusic', name: 'Amazon Music' },
+  { key: 'audiomack', platformId: 'audiomack', name: 'Audiomack' },
   { key: 'soundcloud', platformId: 'soundcloud', name: 'SoundCloud' },
   { key: 'deezer', platformId: 'deezer', name: 'Deezer' },
-  { key: 'audiomack', platformId: 'audiomack', name: 'Audiomack' },
   { key: 'tidal', platformId: 'tidal', name: 'Tidal' },
 ];
 
-/**
- * Helper to verify whether a link or email is validly configured.
- */
 export function isConfiguredLink(value?: string | null): boolean {
   return Boolean(value && value.trim().length > 0);
 }
@@ -195,147 +163,30 @@ export function getValidatedSongPlatforms(song: SongRecord) {
   }));
 }
 
-/**
- * ============================================================================
- * COMPLETE RELEASED SONGS DATA (NO INVENTED TRACKS, NO FAKE URLS)
- * Replace "" with the exact verified URL for each individual song.
- * ============================================================================
- */
-const releasedSongs: SongRecord[] = [
-  {
-    id: 'light-up-the-sky',
-    title: 'Light Up The Sky',
-    artist: 'Jay Kumar Sablaniya',
-    releaseDate: '2026-08-18',
-    displayReleaseDate: '18 August 2026',
-    genre: 'Indian Independent / Pop',
-    releaseType: 'Single',
-    duration: '3:44',
-    artwork: coverLightUpSkyImg,
-    artworkVariant: 'horizon',
-    description:
-      'An emotive independent anthem pairing warm Indian vocal expression with widescreen nocturnal instrumentation and rising horizon dynamics.',
-    youtubeEmbedId: '',
-    platforms: {
-      // NOT CONFIGURED — Paste exact track/video URLs for "Light Up The Sky" below
-      spotify: '',
-      youtube: '',
-      youtubeMusic: '',
-      appleMusic: '',
-      jiosaavn: '',
-      amazonMusic: '',
-      soundcloud: '',
-    },
-  },
-  {
-    id: 'light-up-the-sky-visual',
-    title: 'Light Up The Sky (Official Video)',
-    artist: 'Jay Kumar Sablaniya',
-    releaseDate: '2026-08-18',
-    displayReleaseDate: '18 August 2026',
-    genre: 'Indian Independent / Visual',
-    releaseType: 'Music Video',
-    duration: '4:05',
-    artwork: videoLightUpSkyImg,
-    artworkVariant: 'horizon',
-    description:
-      'Cinematic performance visual shot under warm tungsten stage beams, highlighting the raw emotion behind the single.',
-    youtubeEmbedId: '',
-    platforms: {
-      // NOT CONFIGURED — Paste exact music video URLs below
-      youtube: '',
-      youtubeMusic: '',
-    },
-  },
-  {
-    id: 'midnight-raga-sessions',
-    title: 'Midnight Raga Sessions',
-    artist: 'Jay Kumar Sablaniya',
-    releaseDate: '2026-05-14',
-    displayReleaseDate: '14 May 2026',
-    genre: 'Indie Fusion / Electronic',
-    releaseType: 'EP',
-    duration: '14:20',
-    artwork: coverMidnightRagaImg,
-    artworkVariant: 'vinyl',
-    description:
-      'A four-track late-night EP weaving soulful Hindustani melodic motifs into contemporary electronic and ambient textures.',
-    youtubeEmbedId: '',
-    platforms: {
-      // NOT CONFIGURED — Paste exact EP URLs below
-      spotify: '',
-      youtubeMusic: '',
-      appleMusic: '',
-      jiosaavn: '',
-      amazonMusic: '',
-    },
-  },
-  {
-    id: 'afterhours-indian-club-mix',
-    title: 'Afterhours Indian Club Mix',
-    artist: 'Jay Kumar Sablaniya',
-    releaseDate: '2026-02-02',
-    displayReleaseDate: '02 February 2026',
-    genre: 'Melodic House / DJ Mix',
-    releaseType: 'DJ Mix',
-    duration: '28:40',
-    artworkVariant: 'vinyl',
-    description:
-      'Continuous late-night DJ set blending melodic house grooves, deep basslines, and signature independent vocal edits.',
-    youtubeEmbedId: '',
-    platforms: {
-      // NOT CONFIGURED — Paste exact DJ Mix URLs below
-      soundcloud: '',
-      audiomack: '',
-      youtube: '',
-    },
-  },
-  {
-    id: 'echoes-of-monsoon',
-    title: 'Echoes of Monsoon',
-    artist: 'Jay Kumar Sablaniya',
-    releaseDate: '2025-10-10',
-    displayReleaseDate: '10 October 2025',
-    genre: 'Indian Independent / Contemporary',
-    releaseType: 'Album',
-    duration: '36:15',
-    artwork: coverEchoesDelhiImg,
-    artworkVariant: 'horizon',
-    description:
-      'Full-length studio album chronicling city nights, rain-washed streets, solitude, and creative resilience across nine original compositions.',
-    youtubeEmbedId: '',
-    platforms: {
-      // NOT CONFIGURED — Paste exact Album URLs below
-      spotify: '',
-      youtubeMusic: '',
-      appleMusic: '',
-      amazonMusic: '',
-      jiosaavn: '',
-    },
-  },
-  {
-    id: 'unplugged-studio-tapes',
-    title: 'Unplugged Studio Tapes',
-    artist: 'Jay Kumar Sablaniya',
-    releaseDate: '2025-07-22',
-    displayReleaseDate: '22 July 2025',
-    genre: 'Acoustic / Singer-Songwriter',
-    releaseType: 'Featured Song',
-    duration: '4:12',
-    artwork: videoAcousticSessionImg,
-    artworkVariant: 'acoustic',
-    description:
-      'Stripped-back live vocal and acoustic guitar recording captured in a single room take with natural studio warmth.',
-    youtubeEmbedId: '',
-    platforms: {
-      // NOT CONFIGURED — Paste exact track/session URLs below
-      spotify: '',
-      youtube: '',
-      youtubeMusic: '',
-      appleMusic: '',
-    },
-  },
-];
+export function getPublishedSongs(songs: SongRecord[]): SongRecord[] {
+  return songs.filter((song) => song.verificationStatus === 'verified');
+}
+
+const FALLBACK_ARTWORK_MAP: Record<FallbackArtworkKey, string> = {
+  lightUpSky: coverLightUpSkyImg,
+  midnightRaga: coverMidnightRagaImg,
+  echoesDelhi: coverEchoesDelhiImg,
+  videoLightUpSky: videoLightUpSkyImg,
+  videoAcoustic: videoAcousticSessionImg,
+};
+
+const catalogSongs: SongRecord[] = rawCatalogSongs.map(
+  ({ fallbackArtworkKey, ...song }) => {
+    const fallbackArtwork = fallbackArtworkKey
+      ? FALLBACK_ARTWORK_MAP[fallbackArtworkKey]
+      : undefined;
+    return {
+      ...song,
+      artwork: song.artwork || fallbackArtwork,
+      fallbackArtwork,
+    };
+  }
+);
 
 export const artistConfig: ArtistConfig = {
   artistName: 'Jay Kumar Sablaniya',
@@ -351,148 +202,131 @@ export const artistConfig: ArtistConfig = {
   profileImage: heroPortraitImg,
   profileImageAlt: 'Jay Kumar Sablaniya — Independent Indian Music Artist portrait in studio',
 
-  // NOT CONFIGURED — Paste your official YouTube Channel URL (e.g. "https://www.youtube.com/@JayKumarSablaniya")
-  heroYoutubeWatchUrl: '',
+  // Verified official YouTube channel handle
+  heroYoutubeWatchUrl: 'https://www.youtube.com/@JaykumarSablaniya',
 
   /**
    * VERIFIED OFFICIAL ARTIST PROFILE URLS
-   * Every URL here must point directly to Jay Kumar Sablaniya's official artist profile.
-   * Empty ("") or generic homepage URLs are automatically hidden from the UI.
+   * Populated only with URLs confirmed to belong to Jay Kumar Sablaniya.
+   * Platforms without a verified public URL remain "" (NOT CONFIGURED) and hidden.
    */
   artistProfiles: [
     {
       id: 'spotify',
       name: 'Spotify',
-      url: '',
+      url: 'https://open.spotify.com/artist/7CrIQrHC80R64mlXwMjcLn',
+      verificationStatus: 'verified',
       expectedFormatHint: 'https://open.spotify.com/artist/<ARTIST_ID>',
     },
     {
       id: 'youtube',
       name: 'YouTube',
-      url: '',
+      url: 'https://www.youtube.com/@JaykumarSablaniya',
+      verificationStatus: 'verified',
       expectedFormatHint: 'https://www.youtube.com/@<CHANNEL_HANDLE>',
     },
     {
       id: 'youtubeMusic',
       name: 'YouTube Music',
       url: '',
+      verificationStatus: 'unverified',
       expectedFormatHint: 'https://music.youtube.com/channel/<CHANNEL_ID>',
     },
     {
       id: 'appleMusic',
       name: 'Apple Music',
-      url: '',
+      url: 'https://music.apple.com/in/artist/jay-kumar-sablaniya/1756894799',
+      verificationStatus: 'verified',
       expectedFormatHint: 'https://music.apple.com/artist/<SLUG>/<ID>',
     },
     {
       id: 'jioSaavn',
       name: 'JioSaavn',
-      url: '',
+      url: 'https://www.jiosaavn.com/artist/jay-kumar-sablaniya-songs/9aN0tU6jl2I',
+      verificationStatus: 'verified',
       expectedFormatHint: 'https://www.jiosaavn.com/artist/<ARTIST_SLUG>/<ID>',
+    },
+    {
+      id: 'audiomack',
+      name: 'Audiomack',
+      url: 'https://audiomack.com/jay-kumar-sablaniya',
+      verificationStatus: 'verified',
+      expectedFormatHint: 'https://audiomack.com/<ARTIST_SLUG>',
     },
     {
       id: 'amazonMusic',
       name: 'Amazon Music',
       url: '',
+      verificationStatus: 'unverified',
       expectedFormatHint: 'https://music.amazon.com/artists/<ARTIST_ID>',
     },
     {
       id: 'soundcloud',
       name: 'SoundCloud',
       url: '',
+      verificationStatus: 'unverified',
       expectedFormatHint: 'https://soundcloud.com/<USERNAME>',
     },
     {
       id: 'instagramMusic',
       name: 'Instagram',
       url: '',
+      verificationStatus: 'unverified',
       expectedFormatHint: 'https://www.instagram.com/<HANDLE>/',
     },
     {
       id: 'facebookMusic',
       name: 'Facebook',
       url: '',
+      verificationStatus: 'unverified',
       expectedFormatHint: 'https://www.facebook.com/<PAGE_NAME>',
     },
     {
       id: 'deezer',
       name: 'Deezer',
       url: '',
+      verificationStatus: 'unverified',
       expectedFormatHint: 'https://www.deezer.com/artist/<ID>',
-    },
-    {
-      id: 'audiomack',
-      name: 'Audiomack',
-      url: '',
-      expectedFormatHint: 'https://audiomack.com/<ARTIST_SLUG>',
     },
     {
       id: 'tidal',
       name: 'Tidal',
       url: '',
+      verificationStatus: 'unverified',
       expectedFormatHint: 'https://tidal.com/browse/artist/<ID>',
-    },
-    {
-      id: 'pandora',
-      name: 'Pandora',
-      url: '',
-      expectedFormatHint: 'https://www.pandora.com/artist/<SLUG>',
-    },
-    {
-      id: 'wynkMusic',
-      name: 'Wynk Music',
-      url: '',
-      expectedFormatHint: 'https://wynk.in/music/artist/<SLUG>/<ID>',
-    },
-    {
-      id: 'shazam',
-      name: 'Shazam',
-      url: '',
-      expectedFormatHint: 'https://www.shazam.com/artist/<SLUG>/<ID>',
     },
   ],
 
-  songs: releasedSongs,
+  songs: catalogSongs,
   latestReleaseId: 'light-up-the-sky',
 
   musicVideos: [
     {
-      id: 'video-light-up-the-sky',
-      title: 'Light Up The Sky — Official Music Video',
-      releaseDate: '18 August 2026',
-      duration: '4:05',
+      id: 'video-siti-mare-chhora',
+      title: 'सीटी मारे छोरा — Rajasthani DJ Song 2026 | Jay Kumar Sablaniya',
+      releaseDate: '2026',
       description:
-        'A nocturnal performance film capturing the solitude, warmth, and emotional lift of Light Up The Sky.',
-      thumbnail: videoLightUpSkyImg,
-      // NOT CONFIGURED — Paste exact YouTube video URL (e.g. "https://www.youtube.com/watch?v=...")
-      youtubeUrl: '',
-      // Optional 11-character YouTube Video ID for embedded playback
-      youtubeEmbedId: '',
-    },
-    {
-      id: 'video-acoustic-session',
-      title: 'Unplugged Studio Session — Live Acoustic Take',
-      releaseDate: '22 July 2025',
-      duration: '4:18',
-      description:
-        'Intimate one-take acoustic vocal and guitar performance recorded live in studio under tungsten light.',
-      thumbnail: videoAcousticSessionImg,
-      // NOT CONFIGURED — Paste exact YouTube video URL (e.g. "https://www.youtube.com/watch?v=...")
-      youtubeUrl: '',
-      youtubeEmbedId: '',
+        'Official music video published on Jay Kumar Sablaniya’s official YouTube channel.',
+      thumbnail: 'https://i.ytimg.com/vi/XRV_JGF5-cE/hqdefault.jpg',
+      fallbackThumbnail: videoLightUpSkyImg,
+      youtubeUrl: 'https://www.youtube.com/watch?v=XRV_JGF5-cE',
+      youtubeEmbedId: 'XRV_JGF5-cE',
+      verificationStatus: 'verified',
     },
   ],
 
-  /**
-   * CONNECT WITH ME — OFFICIAL SOCIAL MEDIA PROFILES
-   * Leave "" until your official profile URL is ready.
-   */
   socialLinks: [
     {
       id: 'youtube',
       name: 'YouTube',
-      url: '',
+      url: 'https://www.youtube.com/@JaykumarSablaniya',
       expectedFormatHint: 'https://www.youtube.com/@<HANDLE>',
+    },
+    {
+      id: 'spotify',
+      name: 'Spotify',
+      url: 'https://open.spotify.com/artist/7CrIQrHC80R64mlXwMjcLn',
+      expectedFormatHint: 'https://open.spotify.com/artist/<ID>',
     },
     {
       id: 'instagram',
@@ -505,12 +339,6 @@ export const artistConfig: ArtistConfig = {
       name: 'Facebook',
       url: '',
       expectedFormatHint: 'https://www.facebook.com/<PAGE>',
-    },
-    {
-      id: 'spotify',
-      name: 'Spotify',
-      url: '',
-      expectedFormatHint: 'https://open.spotify.com/artist/<ID>',
     },
     {
       id: 'twitter',
@@ -554,7 +382,7 @@ export const artistConfig: ArtistConfig = {
     bookingEmail: '',
     businessEmail: '',
     collaborationEmail: '',
-    locationLabel: 'Based in India · Available Worldwide',
+    locationLabel: 'Rajasthan, India · Available Worldwide',
     responseNote:
       'For live performances, sync licensing, press, and creative collaborations, add your official management or booking email in src/data/artistConfig.ts.',
   },

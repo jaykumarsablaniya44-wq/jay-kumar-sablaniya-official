@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Disc3, Headphones, Play, Search, X } from 'lucide-react';
 import {
   artistConfig,
+  getPublishedSongs,
   getValidatedSongPlatforms,
   type SongRecord,
 } from '../data/artistConfig';
@@ -29,12 +30,15 @@ export function DiscographySection({
   const [activeFilter, setActiveFilter] = useState<SongFilter>('All Songs');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Audit catalog for accidental duplicate URLs reused across different songs
-  const duplicateFlags = useMemo(() => findDuplicateSongUrls(artistConfig.songs), []);
+  // Only publish verified releases in the public catalog
+  const publishedSongs = useMemo(() => getPublishedSongs(artistConfig.songs), []);
 
-  // Sort all released songs newest release first, then apply search & filter
+  // Audit catalog for accidental duplicate URLs reused across different songs
+  const duplicateFlags = useMemo(() => findDuplicateSongUrls(publishedSongs), [publishedSongs]);
+
+  // Sort verified releases newest-first, then apply search & filter
   const visibleSongs = useMemo(() => {
-    const sorted = [...artistConfig.songs].sort((a, b) =>
+    const sorted = [...publishedSongs].sort((a, b) =>
       b.releaseDate.localeCompare(a.releaseDate)
     );
 
@@ -60,12 +64,13 @@ export function DiscographySection({
       return (
         song.title.toLowerCase().includes(query) ||
         song.artist.toLowerCase().includes(query) ||
+        (song.collaboratingArtists && song.collaboratingArtists.toLowerCase().includes(query)) ||
         (song.genre && song.genre.toLowerCase().includes(query)) ||
         song.releaseType.toLowerCase().includes(query) ||
         song.description.toLowerCase().includes(query)
       );
     });
-  }, [activeFilter, searchQuery]);
+  }, [publishedSongs, activeFilter, searchQuery]);
 
   return (
     <section
@@ -77,7 +82,7 @@ export function DiscographySection({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div>
             <p className="text-xs font-medium tracking-[0.2em] uppercase text-[#D4AF37]">
-              Complete Music Catalog
+              Verified Music Catalog
             </p>
             <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold tracking-tight text-[#F7F5F0] uppercase">
               All My Released Songs
@@ -123,7 +128,7 @@ export function DiscographySection({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search songs, genres, or releases..."
+              placeholder="Search songs, genres, or collaborators..."
               aria-label="Search released songs"
               className="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-lg bg-[#0E0E12] border border-white/12 text-sm text-[#F7F5F0] placeholder:text-[#A09C94]/70 focus:border-[#D4AF37]/70 focus:outline-none transition-colors"
             />
@@ -140,8 +145,8 @@ export function DiscographySection({
           </div>
 
           <p className="text-xs font-mono tracking-[0.12em] uppercase text-[#A09C94] tabular-nums">
-            {visibleSongs.length} {visibleSongs.length === 1 ? 'Release' : 'Releases'} · Newest
-            First
+            {visibleSongs.length} Verified {visibleSongs.length === 1 ? 'Release' : 'Releases'} ·
+            Newest First
           </p>
         </div>
 
@@ -169,6 +174,7 @@ export function DiscographySection({
                   <div className="aspect-square w-full overflow-hidden bg-[#14141A] border-b border-white/8">
                     <ArtworkImage
                       src={song.artwork}
+                      fallbackSrc={song.fallbackArtwork}
                       alt={`${song.title} artwork by ${song.artist}`}
                       title={song.title}
                       subtitle={`${song.releaseType} · ${song.displayReleaseDate}`}
@@ -178,7 +184,7 @@ export function DiscographySection({
                   </div>
 
                   <div className="p-5 sm:p-6 flex flex-col flex-1">
-                    {/* Unboxed Metadata Line */}
+                    {/* Clean unboxed metadata */}
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#A09C94]">
                       <span className="text-[#D4AF37] font-medium uppercase tracking-[0.12em]">
                         {song.releaseType}
@@ -197,18 +203,20 @@ export function DiscographySection({
                       {song.title}
                     </h3>
 
-                    <p className="mt-1 text-xs font-medium text-[#A09C94]">{song.artist}</p>
+                    <p className="mt-1 text-xs font-medium text-[#A09C94]">
+                      {song.artist}
+                      {song.collaboratingArtists ? ` · ${song.collaboratingArtists}` : ''}
+                    </p>
 
                     <p className="mt-3 text-sm text-[#A09C94] leading-relaxed flex-1">
                       {song.description}
                     </p>
 
-                    {/* Available Validated Platforms Preview */}
                     <div className="mt-5 pt-4 border-t border-white/8">
-                      {validPlatforms.length > 0 ? (
+                      {validPlatforms.length > 0 && (
                         <div className="flex items-center justify-between gap-3 mb-4">
                           <div className="flex items-center gap-2 text-[#D4AF37]">
-                            {validPlatforms.slice(0, 5).map((p) => (
+                            {validPlatforms.slice(0, 6).map((p) => (
                               <span key={p.key} title={p.name}>
                                 <PlatformIcon id={p.platformId} className="w-4 h-4" />
                               </span>
@@ -219,10 +227,6 @@ export function DiscographySection({
                             {validPlatforms.length === 1 ? 'Platform' : 'Platforms'}
                           </span>
                         </div>
-                      ) : (
-                        <p className="text-[11px] font-mono tracking-[0.1em] uppercase text-[#A09C94]/80 mb-4">
-                          Streaming URLs pending configuration
-                        </p>
                       )}
 
                       {hasDuplicateFlag && (
@@ -231,7 +235,6 @@ export function DiscographySection({
                         </p>
                       )}
 
-                      {/* Card Action Buttons */}
                       <div className="flex flex-wrap items-center gap-2.5">
                         {validPlatforms.length > 0 && (
                           <button
@@ -279,11 +282,9 @@ export function DiscographySection({
                             e.stopPropagation();
                             onOpenSongDetail(song);
                           }}
-                          className={`min-h-[42px] inline-flex items-center justify-center px-4 py-2 text-xs font-semibold tracking-[0.12em] uppercase bg-[#16161C] text-[#F7F5F0] border border-white/15 hover:border-[#D4AF37]/60 rounded-md transition-colors whitespace-nowrap ${
-                            validPlatforms.length === 0 && !hasVideo ? 'w-full' : ''
-                          }`}
+                          className="min-h-[42px] inline-flex items-center justify-center px-4 py-2 text-xs font-semibold tracking-[0.12em] uppercase bg-[#16161C] text-[#F7F5F0] border border-white/15 hover:border-[#D4AF37]/60 rounded-md transition-colors whitespace-nowrap"
                         >
-                          Song Details
+                          Song Page
                         </button>
                       </div>
                     </div>

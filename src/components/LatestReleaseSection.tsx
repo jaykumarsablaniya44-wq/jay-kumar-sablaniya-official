@@ -1,6 +1,7 @@
 import { ArrowUpRight, Calendar, Disc3, Headphones } from 'lucide-react';
 import {
   artistConfig,
+  getPublishedSongs,
   getValidatedSongPlatforms,
   type SongRecord,
 } from '../data/artistConfig';
@@ -16,9 +17,9 @@ export function LatestReleaseSection({
   onOpenSongDetail,
   onOpenPlatformSelector,
 }: LatestReleaseSectionProps) {
+  const published = getPublishedSongs(artistConfig.songs);
   const latestSong =
-    artistConfig.songs.find((s) => s.id === artistConfig.latestReleaseId) ??
-    artistConfig.songs[0];
+    published.find((s) => s.id === artistConfig.latestReleaseId) ?? published[0];
 
   if (!latestSong) return null;
 
@@ -57,6 +58,7 @@ export function LatestReleaseSection({
                 <div className="aspect-square w-full">
                   <ArtworkImage
                     src={latestSong.artwork}
+                    fallbackSrc={latestSong.fallbackArtwork}
                     alt={`${latestSong.title} official cover artwork by ${latestSong.artist}`}
                     title={latestSong.title}
                     subtitle={latestSong.artist}
@@ -83,12 +85,6 @@ export function LatestReleaseSection({
                   <>
                     <span aria-hidden="true">·</span>
                     <span>{latestSong.genre}</span>
-                  </>
-                )}
-                {latestSong.duration && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">{latestSong.duration}</span>
                   </>
                 )}
               </div>
@@ -120,46 +116,38 @@ export function LatestReleaseSection({
                   onClick={() => onOpenSongDetail(latestSong)}
                   className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 text-xs font-semibold tracking-[0.14em] uppercase bg-[#16161C] text-[#F7F5F0] border border-white/15 hover:border-[#D4AF37]/60 rounded-md transition-colors whitespace-nowrap"
                 >
-                  View Song Details
+                  View Song Page
                 </button>
               </div>
 
-              {/* Direct Song-Specific Streaming Platform Buttons — strictly validated */}
-              <div className="mt-8 pt-7 border-t border-white/10">
-                {activePlatforms.length > 0 ? (
-                  <>
-                    <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#A09C94] mb-4">
-                      Stream This Song On Official Platforms
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                      {activePlatforms.map((platform) => (
-                        <a
-                          key={platform.key}
-                          href={platform.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group min-h-[46px] flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-[#14141A] border border-white/10 hover:border-[#D4AF37]/60 hover:bg-[#191921] transition-colors"
-                        >
-                          <span className="flex items-center gap-3 min-w-0">
-                            <span className="text-[#D4AF37] shrink-0">
-                              <PlatformIcon id={platform.platformId} className="w-5 h-5" />
-                            </span>
-                            <span className="text-sm font-medium text-[#F7F5F0] truncate">
-                              {platform.name}
-                            </span>
-                          </span>
-                          <ArrowUpRight className="w-4 h-4 text-[#A09C94] group-hover:text-[#D4AF37] transition-colors shrink-0" />
-                        </a>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-xs font-mono tracking-[0.1em] uppercase text-[#A09C94]">
-                    Song-specific streaming links for {latestSong.title} are not configured yet —
-                    add verified track URLs in src/data/artistConfig.ts.
+              {activePlatforms.length > 0 && (
+                <div className="mt-8 pt-7 border-t border-white/10">
+                  <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#A09C94] mb-4">
+                    Verified Official Track Links
                   </p>
-                )}
-              </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {activePlatforms.map((platform) => (
+                      <a
+                        key={platform.key}
+                        href={platform.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group min-h-[46px] flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-[#14141A] border border-white/10 hover:border-[#D4AF37]/60 hover:bg-[#191921] transition-colors"
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <span className="text-[#D4AF37] shrink-0">
+                            <PlatformIcon id={platform.platformId} className="w-5 h-5" />
+                          </span>
+                          <span className="text-sm font-medium text-[#F7F5F0] truncate">
+                            {platform.name}
+                          </span>
+                        </span>
+                        <ArrowUpRight className="w-4 h-4 text-[#A09C94] group-hover:text-[#D4AF37] transition-colors shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
