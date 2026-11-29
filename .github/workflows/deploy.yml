@@ -15,6 +15,10 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+defaults:
+  run:
+    working-directory: .
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,16 +29,20 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: '22'
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
 
       - name: Build production bundle
         run: npm run build
         env:
-          VITE_BASE_PATH: ./
+          VITE_BASE_PATH: /jay-kumar-sablaniya-official/
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

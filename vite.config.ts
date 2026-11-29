@@ -68,10 +68,10 @@ export default defineConfig(() => {
           const canonicalMatch = templateHtml.match(
             /<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i
           );
-          const siteRootUrl = (canonicalMatch?.[1] || 'https://USERNAME.github.io/REPOSITORY/').replace(
-            /\/+$/,
-            ''
-          );
+          const siteRootUrl = (
+            canonicalMatch?.[1] ||
+            'https://jaykumarsablaniya44-wq.github.io/jay-kumar-sablaniya-official/'
+          ).replace(/\/+$/, '');
 
           const verifiedSongs = rawCatalogSongs.filter(
             (song) => song.verificationStatus === 'verified'

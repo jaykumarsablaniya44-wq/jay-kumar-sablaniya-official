@@ -93,7 +93,7 @@ Only `'verified'` songs and valid, song-specific URLs appear in **All My Release
 
 ## Deploying to GitHub Pages (Public Repository)
 
-1. Push to the `main` branch of your public GitHub repository.
+1. Push to the `main` branch of your public GitHub repository (`jaykumarsablaniya44-wq/jay-kumar-sablaniya-official`).
 2. In GitHub **Settings → Pages → Build and deployment → Source**, choose **GitHub Actions**.
-3. `.github/workflows/deploy.yml` automatically builds `dist/` and deploys to `https://USERNAME.github.io/REPOSITORY/`.
-4. Update the canonical URL in `index.html`, `public/sitemap.xml`, and `public/robots.txt`.
+3. `.github/workflows/deploy.yml` builds `dist/` with `VITE_BASE_PATH: /jay-kumar-sablaniya-official/` and deploys to `https://jaykumarsablaniya44-wq.github.io/jay-kumar-sablaniya-official/`.
+4. Canonical URLs in `index.html`, `public/sitemap.xml`, and `public/robots.txt` are pre-configured for `https://jaykumarsablaniya44-wq.github.io/jay-kumar-sablaniya-official/`.
